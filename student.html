@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Öğrenci Paneli - Soru Çözümü</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .timer-bar {
+            background: #f8f9fa;
+            padding: 15px 30px;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .timer {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .timer.warning {
+            color: #dc3545;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .question-number {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .login-form {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .login-form input {
+            width: 100%;
+            max-width: 400px;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .login-form button {
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .login-form button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .question-box {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .question-text {
+            font-size: 1.3em;
+            line-height: 1.6;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .options {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option {
+            padding: 20px;
+            border-radius: 10px;
+            border: 3px solid #e9ecef;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.1em;
+            background: white;
+        }
+
+        .option:hover:not(.disabled) {
+            border-color: #667eea;
+            transform: translateX(10px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .option.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .option.correct {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+
+        .option.disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .explanation-box {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+            display: none;
+        }
+
+        .explanation-box.show {
+            display: block;
+        }
+
+        .explanation-box h3 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        .explanation-box p {
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .waiting-box {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .waiting-box h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .waiting-box .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 Öğrenci Paneli</h1>
+            <p id="studentName"></p>
+        </div>
+
+        <div class="timer-bar" id="timerBar" style="display: none;">
+            <div>
+                <span class="question-number" id="questionNumber">Soru -</span>
+            </div>
+            <div class="timer" id="timer">--:--</div>
+        </div>
+
+        <div class="content">
+            <div class="login-form" id="loginForm">
+                <h2>👋 Hoş Geldiniz!</h2>
+                <p style="margin-bottom: 30px; color: #666;">Lütfen adınızı girin</p>
+                <input type="text" id="nameInput" placeholder="Adınız Soyadınız" autofocus>
+                <button id="joinBtn">Katıl</button>
+            </div>
+
+            <div class="waiting-box" id="waitingBox" style="display: none;">
+                <h2>⏳ Soru Bekleniyor...</h2>
+                <p style="color: #666; margin-bottom: 20px;">Öğretmen soruyu yüklediğinde otomatik olarak göreceksiniz.</p>
+                <div class="spinner"></div>
+            </div>
+
+            <div id="questionScreen" style="display: none;">
+                <div class="question-box">
+                    <div class="question-text" id="questionText"></div>
+                    <div class="options" id="optionsContainer"></div>
+                </div>
+
+                <div class="explanation-box" id="explanationBox">
+                    <h3>📖 Açıklama:</h3>
+                    <p id="explanationText"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCJtK4GD10pWts52K_90w8mR2QIAGmEn1A",
+            authDomain: "sorucozum2025-cac3d.firebaseapp.com",
+            databaseURL: "https://sorucozum2025-cac3d-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "sorucozum2025-cac3d",
+            storageBucket: "sorucozum2025-cac3d.firebasestorage.app",
+            messagingSenderId: "214262465846",
+            appId: "1:214262465846:web:9659c89eda1a5168b95f97"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        
+        console.log('✅ Firebase başarıyla başlatıldı!');
+
+        let studentId = null;
+        let studentName = '';
+        let currentAnswer = null;
+        let hasAnswered = false;
+
+        const loginForm = document.getElementById('loginForm');
+        const waitingBox = document.getElementById('waitingBox');
+        const questionScreen = document.getElementById('questionScreen');
+        const timerBar = document.getElementById('timerBar');
+        const nameInput = document.getElementById('nameInput');
+        const joinBtn = document.getElementById('joinBtn');
+
+        joinBtn.addEventListener('click', () => {
+            const name = nameInput.value.trim();
+            if (!name) {
+                alert('Lütfen adınızı girin!');
+                return;
+            }
+
+            studentName = name;
+            studentId = 'student_' + Date.now();
+            
+            set(ref(db, `participants/${studentId}`), name);
+
+            document.getElementById('studentName').textContent = `Hoş geldin, ${name}!`;
+            loginForm.style.display = 'none';
+            waitingBox.style.display = 'block';
+
+            listenToSession();
+        });
+
+        function listenToSession() {
+            onValue(ref(db, 'session'), (snapshot) => {
+                const session = snapshot.val();
+                
+                if (!session || !session.currentQuestion) {
+                    questionScreen.style.display = 'none';
+                    waitingBox.style.display = 'block';
+                    timerBar.style.display = 'none';
+                    return;
+                }
+
+                waitingBox.style.display = 'none';
+                questionScreen.style.display = 'block';
+                timerBar.style.display = 'flex';
+
+                displayQuestion(session);
+                updateTimer(session.timeRemaining);
+
+                if (session.showAnswer) {
+                    showCorrectAnswer(session.currentQuestion.correctAnswer);
+                }
+
+                if (session.showExplanation) {
+                    document.getElementById('explanationBox').classList.add('show');
+                    document.getElementById('explanationText').textContent = 
+                        session.currentQuestion.explanation || 'Açıklama bulunmuyor.';
+                }
+            });
+        }
+
+        function displayQuestion(session) {
+            const question = session.currentQuestion;
+            hasAnswered = false;
+            currentAnswer = null;
+
+            document.getElementById('questionNumber').textContent = `Soru ${question.id}`;
+            document.getElementById('questionText').textContent = question.question;
+            document.getElementById('explanationBox').classList.remove('show');
+
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+
+            Object.entries(question.options).forEach(([key, value]) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option';
+                optionDiv.innerHTML = `<strong>${key})</strong> ${value}`;
+                optionDiv.dataset.option = key;
+
+                optionDiv.addEventListener('click', () => {
+                    if (!session.timerRunning || hasAnswered) return;
+                    selectOption(key, session.questionIndex);
+                });
+
+                optionsContainer.appendChild(optionDiv);
+            });
+
+            if (!session.timerRunning) {
+                document.querySelectorAll('.option').forEach(opt => {
+                    opt.classList.add('disabled');
+                });
+            }
+        }
+
+        function selectOption(option, questionIndex) {
+            if (hasAnswered) return;
+
+            document.querySelectorAll('.option').forEach(opt => {
+                opt.classList.remove('selected');
+                if (opt.dataset.option === option) {
+                    opt.classList.add('selected');
+                }
+            });
+
+            currentAnswer = option;
+            hasAnswered = true;
+
+            set(ref(db, `answers/${studentId}`), {
+                name: studentName,
+                answer: option,
+                questionIndex: questionIndex,
+                timestamp: Date.now()
+            });
+
+            document.querySelectorAll('.option').forEach(opt => {
+                opt.classList.add('disabled');
+            });
+        }
+
+        function updateTimer(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            const timerEl = document.getElementById('timer');
+            timerEl.textContent = `${minutes}:${secs.toString().padStart(2, '0')}`;
+
+            if (seconds <= 10 && seconds > 0) {
+                timerEl.classList.add('warning');
+            } else {
+                timerEl.classList.remove('warning');
+            }
+        }
+
+        function showCorrectAnswer(correctAnswer) {
+            document.querySelectorAll('.option').forEach(opt => {
+                if (opt.dataset.option === correctAnswer) {
+                    opt.classList.add('correct');
+                }
+                opt.classList.add('disabled');
+            });
+        }
+
+        nameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                joinBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
